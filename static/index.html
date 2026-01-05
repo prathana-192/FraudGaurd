@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FraudGuard Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-width: 280px;
+            --primary-color: #2563eb;
+            --danger-color: #dc2626;
+            --success-color: #16a34a;
+            --warning-color: #ca8a04;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: #111827; /* Dark System Theme */
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            box-shadow: 4px 0 10px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        .brand {
+            font-size: 24px;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 40px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand span { color: var(--primary-color); }
+
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .btn {
+            padding: 16px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-record { background-color: var(--danger-color); color: white; }
+        .btn-record:hover { background-color: #b91c1c; }
+        .btn-upload { background-color: #374151; color: white; border: 1px solid #4b5563; }
+        .btn-upload:hover { background-color: #4b5563; }
+
+        .status-box {
+            margin-top: auto;
+            background: #1f2937;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #9ca3af;
+            border: 1px solid #374151;
+            text-align: center;
+        }
+
+        /* --- MAIN LAYOUT --- */
+        .main-content {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 400px; /* Chat takes space, Analytics fixed width */
+            gap: 24px;
+            padding: 24px;
+        }
+
+        /* --- TRANSCRIPT SECTION --- */
+        .transcript-section {
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .section-header {
+            padding: 20px;
+            border-bottom: 1px solid #e5e7eb;
+            font-weight: 600;
+            font-size: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #transcriptContainer {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background-color: #fafafa;
+        }
+
+        .chat-bubble {
+            max-width: 75%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            position: relative;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .bubble-p1 {
+            align-self: flex-end;
+            background-color: var(--primary-color);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        .bubble-p2 {
+            align-self: flex-start;
+            background-color: white;
+            border: 1px solid #e5e7eb;
+            color: var(--text-main);
+            border-bottom-left-radius: 4px;
+        }
+        .bubble-label {
+            font-size: 10px;
+            opacity: 0.8;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        /* --- ANALYSIS DASHBOARD (RIGHT PANEL) --- */
+        .analysis-dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Score Card */
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .score-container {
+            text-align: center;
+            padding: 10px 0;
+        }
+        
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 8px solid #e5e7eb; /* Default Grey */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 32px;
+            font-weight: 800;
+            margin: 0 auto 16px auto;
+            color: var(--text-main);
+            transition: all 0.5s ease;
+        }
+        
+        .verdict-text {
+            font-size: 20px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Dynamic Score Colors */
+        .risk-safe .score-circle { border-color: var(--success-color); color: var(--success-color); }
+        .risk-safe .verdict-text { color: var(--success-color); }
+
+        .risk-sus .score-circle { border-color: var(--warning-color); color: var(--warning-color); }
+        .risk-sus .verdict-text { color: var(--warning-color); }
+
+        .risk-high .score-circle { border-color: var(--danger-color); color: var(--danger-color); }
+        .risk-high .verdict-text { color: var(--danger-color); }
+
+        /* Details Cards */
+        .detail-item {
+            margin-bottom: 20px;
+        }
+        .detail-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: block;
+        }
+        
+        .flag-chip {
+            display: inline-block;
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin: 4px 4px 4px 0;
+            border: 1px solid #fecaca;
+        }
+        .flag-safe {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .emotion-bar {
+            background: #f3f4f6;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .emotion-fill {
+            height: 100%;
+            background: var(--primary-color);
+            width: 0%;
+            transition: width 0.5s;
+        }
+        
+        .speaker-badge {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">🛡️ Fraud<span>Guard</span></div>
+        
+        <div class="control-panel">
+            <button id="recordBtn" class="btn btn-record" onclick="toggleRecording()">
+                🎙️ Start Live Analysis
+            </button>
+            
+            <button class="btn btn-upload" onclick="document.getElementById('fileInput').click()">
+                📁 Upload Audio File
+            </button>
+            <input type="file" id="fileInput" accept="audio/*" style="display: none" onchange="uploadFile(this.files[0])">
+        </div>
+
+        <div class="status-box">
+            System Status:<br>
+            <strong id="status" style="color: #4ade80;">Ready</strong>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="transcript-section">
+            <div class="section-header">
+                Live Transcript
+                <span id="speakerLabel" class="speaker-badge">Waiting...</span>
+            </div>
+            <div id="transcriptContainer">
+                <div style="text-align: center; color: #9ca3af; margin-top: 40px;">
+                    Start recording to see conversation here...
+                </div>
+            </div>
+        </section>
+
+        <section class="analysis-dashboard">
+            
+            <div id="scoreCard" class="card risk-safe">
+                <div class="score-container">
+                    <div id="scoreCircle" class="score-circle">0%</div>
+                    <div id="verdict" class="verdict-text">SAFE</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <span class="detail-label"> AI Reasoning (Flags)</span>
+                <div id="flagsContainer">
+                    <span style="font-size: 13px; color: #9ca3af;">No threats detected yet.</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <span class="detail-label"> Emotional Tone</span>
+                <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 600;">
+                    <span id="emoLabel">Neutral</span>
+                    <span id="emoScore">0%</span>
+                </div>
+                <div class="emotion-bar">
+                    <div id="emoFill" class="emotion-fill"></div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        let mediaRecorder;
+        let socket;
+        let isRecording = false;
+        let recorderInterval;
+
+        async function toggleRecording() {
+            const btn = document.getElementById('recordBtn');
+            const status = document.getElementById('status');
+
+            if (!isRecording) {
+                // --- START ---
+                try {
+                    const protocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+                    socket = new WebSocket(protocol + window.location.host + "/ws/live");
+                    
+                    socket.onopen = async () => {
+                        status.innerText = "Analyzing Live Audio...";
+                        status.style.color = "#facc15"; // Yellow
+                        btn.innerText = " Stop Analysis";
+                        btn.style.backgroundColor = "#1f2937"; // Dark grey
+                        
+                        // Clear previous chat
+                        document.getElementById('transcriptContainer').innerHTML = "";
+                        document.getElementById('flagsContainer').innerHTML = "";
+                        
+                        const stream = await navigator.mediaDevices.getUserMedia({ 
+                            audio: { channelCount: 1, sampleRate: 16000 } 
+                        });
+                        
+                        mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+
+                        mediaRecorder.ondataavailable = async (event) => {
+                            if (event.data.size > 0 && socket.readyState === WebSocket.OPEN) {
+                                socket.send(event.data); 
+                            }
+                        };
+
+                        mediaRecorder.start();
+                        
+                        recorderInterval = setInterval(() => {
+                            if (mediaRecorder.state === "recording") {
+                                mediaRecorder.stop(); 
+                                setTimeout(() => mediaRecorder.start(), 100);
+                            }
+                        }, 3000); // 3-second chunks
+                    };
+
+                    socket.onmessage = (event) => {
+                        const data = JSON.parse(event.data);
+                        updateDashboard(data);
+                    };
+
+                    socket.onclose = () => {
+                        if (isRecording) {
+                            status.innerText = "Reconnecting...";
+                            setTimeout(toggleRecording, 1000);
+                        } else {
+                            status.innerText = "Session Ended";
+                            status.style.color = "#9ca3af";
+                        }
+                    };
+
+                    isRecording = true;
+
+                } catch (err) { alert("Error: " + err); }
+            } else {
+                // --- STOP ---
+                isRecording = false;
+                clearInterval(recorderInterval);
+                if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+
+                if (socket && socket.readyState === WebSocket.OPEN) {
+                    status.innerText = "Finishing...";
+                    setTimeout(() => socket.send("STOP"), 500);
+                }
+                
+                btn.innerText = " Start Live Analysis";
+                btn.style.backgroundColor = "#dc2626"; // Red
+            }
+        }
+
+        async function uploadFile(file) {
+            if (!file) return;
+            document.getElementById('status').innerText = "Uploading & Analyzing...";
+            document.getElementById('transcriptContainer').innerHTML = ""; 
+            
+            const formData = new FormData();
+            formData.append("file", file);
+
+            try {
+                const response = await fetch('/analyze', { method: 'POST', body: formData });
+                const data = await response.json();
+                updateDashboard(data);
+                document.getElementById('status').innerText = "Analysis Complete";
+            } catch (error) {
+                document.getElementById('status').innerText = "Error: " + error;
+            }
+        }
+
+        function updateDashboard(data) {
+            // 1. Update Score & Verdict
+            const scoreCard = document.getElementById('scoreCard');
+            document.getElementById('scoreCircle').innerText = data.fraud_score + "%";
+            document.getElementById('verdict').innerText = data.verdict;
+
+            // Color Logic
+            scoreCard.classList.remove('risk-safe', 'risk-sus', 'risk-high');
+            if (data.fraud_score >= 75) scoreCard.classList.add('risk-high');
+            else if (data.fraud_score >= 40) scoreCard.classList.add('risk-sus');
+            else scoreCard.classList.add('risk-safe');
+
+            // 2. Update Reasoning (Flags)
+            const flagsBox = document.getElementById('flagsContainer');
+            if (data.flags && data.flags.length > 0) {
+                flagsBox.innerHTML = ""; // Clear placeholder
+                data.flags.forEach(flag => {
+                    const span = document.createElement("span");
+                    span.classList.add("flag-chip");
+                    if(flag.includes("Safe")) span.classList.add("flag-safe");
+                    span.innerText = flag;
+                    flagsBox.appendChild(span);
+                });
+            }
+
+            // 3. Update Speaker Badge
+            const spkLabel = document.getElementById('speakerLabel');
+            spkLabel.innerText = data.speaker_label;
+            spkLabel.style.backgroundColor = data.speaker_label.includes("Person 1") ? "#dbeafe" : "#ffedd5";
+            spkLabel.style.color = data.speaker_label.includes("Person 1") ? "#1e40af" : "#c2410c";
+
+            // 4. Update Emotion Bar
+            if(data.emotions && data.emotions.length > 0) {
+                const topEmo = data.emotions[0];
+                const scorePct = Math.round(topEmo.score * 100);
+                document.getElementById('emoLabel').innerText = topEmo.label.toUpperCase();
+                document.getElementById('emoScore').innerText = scorePct + "%";
+                document.getElementById('emoFill').style.width = scorePct + "%";
+                
+                // Color bar red if angry/fear
+                const bar = document.getElementById('emoFill');
+                if(['ang', 'fear'].includes(topEmo.label)) bar.style.backgroundColor = "#dc2626";
+                else bar.style.backgroundColor = "#2563eb";
+            }
+
+            // 5. Update Transcript (Chat)
+            if (data.transcript && data.transcript.trim() !== "" && data.speaker_label !== "Silence") {
+                const chatBox = document.getElementById('transcriptContainer');
+                
+                // Remove placeholder if it exists
+                if(chatBox.children[0] && chatBox.children[0].innerText.includes("Start recording")) {
+                    chatBox.innerHTML = "";
+                }
+
+                const bubble = document.createElement("div");
+                bubble.classList.add("chat-bubble");
+                
+                if (data.speaker_label.includes("Person 1")) {
+                    bubble.classList.add("bubble-p1");
+                } else {
+                    bubble.classList.add("bubble-p2");
+                }
+                
+                bubble.innerHTML = `<span class="bubble-label">${data.speaker_label}</span>${data.transcript}`;
+                chatBox.appendChild(bubble);
+                chatBox.scrollTop = chatBox.scrollHeight; 
+            }
+        }
+    </script>
+</body>
+</html>
